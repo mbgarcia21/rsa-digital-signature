@@ -6,62 +6,71 @@ from Crypto.Hash import SHA256
 import base64
 
 # =========================
-# GENERAR CLAVES RSA
+# GENERATE RSA KEYS
 # =========================
-# Se crea un par de claves (privada y pública)
-# La privada se usa para firmar
-# La pública se enviará al receptor para verificar
+# Create RSA key pair (private and public key)
+# The private key is used for signing
+# The public key will be sent for verification
 key = RSA.generate(2048)
+
 private_key = key
 public_key = key.publickey()
 
 # =========================
-# ENTRADA DEL USUARIO
+# USER INPUT
 # =========================
-# El usuario escribe el mensaje que quiere firmar
-message = input("Introduce el mensaje: ")
+# Ask the user to enter a message
+message = input("Enter the message: ")
 
 # =========================
-# CREAR HASH DEL MENSAJE
+# CREATE MESSAGE HASH
 # =========================
-# El mensaje se convierte en un resumen (SHA-256)
-# Esto asegura integridad del contenido
+# Convert the message into a SHA-256 hash
+# This ensures message integrity
 h = SHA256.new(message.encode())
 
-# Mostrar hash (MEJORA para explicación)
-print("Hash del mensaje:", h.hexdigest())
+# Display generated hash
+print("Message hash:", h.hexdigest())
 
 # =========================
-# FIRMAR EL HASH
+# SIGN THE HASH
 # =========================
-# El hash se cifra con la clave privada RSA
-# Esto genera la firma digital
+# The hash is signed using the RSA private key
+# This creates the digital signature
 signature = pkcs1_15.new(private_key).sign(h)
 
 # =========================
-# PREPARAR DATOS PARA ENVÍO
+# PREPARE DATA FOR SENDING
 # =========================
-# Se convierte todo a JSON para enviarlo por socket
+# Create a JSON structure containing:
+# - the message
+# - the signature
+# - the public key
 data = {
     "message": message,
-    # La firma se codifica en base64 para poder enviarla como texto
+
+    # Encode signature to Base64 so it can be sent as text
     "signature": base64.b64encode(signature).decode(),
-    # Se exporta la clave pública en formato texto
+
+    # Export public key as text
     "public_key": public_key.export_key().decode()
 }
 
 # =========================
-# CONEXIÓN SOCKET CLIENTE
+# CREATE CLIENT SOCKET
 # =========================
+# Create TCP socket
 client = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
 
-# Conectarse al receptor (localhost puerto 9999)
+# Connect to receiver application
 client.connect(("localhost", 9999))
 
-# Enviar datos en formato JSON
+# Send JSON data
 client.send(json.dumps(data).encode())
 
-print("Mensaje enviado correctamente ✔")
+print("Message sent successfully ✔")
 
-# Cerrar conexión
+# =========================
+# CLOSE CONNECTION
+# =========================
 client.close()
